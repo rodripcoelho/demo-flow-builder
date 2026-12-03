@@ -10,8 +10,10 @@ import { DISCOVERY_QUESTIONS } from '../../data/questions';
 import { LIFECYCLE_STAGES } from '../../data/lifecycle';
 import { useFlowStore } from '../../store/useFlowStore';
 import { BlockNode } from '../build/BlockNode';
+import { LabeledEdge } from '../build/LabeledEdge';
 
 const nodeTypes = { flowBlock: BlockNode };
+const edgeTypes = { labeled: LabeledEdge, smoothstep: LabeledEdge };
 
 export function ReviewStage() {
   const project = useFlowStore((s) => s.project);
@@ -42,11 +44,16 @@ export function ReviewStage() {
         id: e.id,
         source: e.source,
         target: e.target,
-        sourceHandle: e.sourceHandle ?? undefined,
+        sourceHandle:
+          e.sourceHandle === 'yes'
+            ? 'pathA'
+            : e.sourceHandle === 'no'
+              ? 'pathB'
+              : (e.sourceHandle ?? undefined),
         label: e.label,
-        type: 'smoothstep' as const,
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#027C93' },
-        style: { stroke: '#027C93', strokeWidth: 1.5 },
+        type: 'labeled' as const,
+        markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: '#027C93' },
+        style: { stroke: '#595959', strokeWidth: 2 },
       })),
     [project.graph.edges],
   );
@@ -141,6 +148,7 @@ export function ReviewStage() {
                 nodes={nodes}
                 edges={edges}
                 nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
                 fitView
                 nodesDraggable={false}
                 nodesConnectable={false}

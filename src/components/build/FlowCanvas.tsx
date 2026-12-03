@@ -16,10 +16,18 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { BlockNode } from './BlockNode';
+import { LabeledEdge } from './LabeledEdge';
 import { useFlowStore } from '../../store/useFlowStore';
 import type { BlockType, FlowEdge, FlowNode } from '../../types';
 
 const nodeTypes = { flowBlock: BlockNode };
+const edgeTypes = { labeled: LabeledEdge, smoothstep: LabeledEdge };
+
+function migrateHandle(h?: string | null): string | undefined {
+  if (h === 'yes') return 'pathA';
+  if (h === 'no') return 'pathB';
+  return h ?? undefined;
+}
 
 function toRFNodes(nodes: FlowNode[]): Node[] {
   return nodes.map((n) => ({
@@ -35,15 +43,12 @@ function toRFEdges(edges: FlowEdge[]): Edge[] {
     id: e.id,
     source: e.source,
     target: e.target,
-    sourceHandle: e.sourceHandle ?? undefined,
+    sourceHandle: migrateHandle(e.sourceHandle),
     targetHandle: e.targetHandle ?? undefined,
     label: e.label,
-    type: e.type ?? 'smoothstep',
-    markerEnd: { type: MarkerType.ArrowClosed, color: '#027C93' },
-    style: { stroke: '#027C93', strokeWidth: 2 },
-    labelStyle: { fill: '#133C75', fontWeight: 600, fontSize: 11 },
-    labelBgStyle: { fill: '#F0FAFB' },
-    labelBgPadding: [4, 6] as [number, number],
+    type: 'labeled',
+    markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: '#027C93' },
+    style: { stroke: '#595959', strokeWidth: 2.25 },
   }));
 }
 
@@ -62,7 +67,7 @@ function fromRF(nodes: Node[], edges: Edge[]): { nodes: FlowNode[]; edges: FlowE
       sourceHandle: e.sourceHandle,
       targetHandle: e.targetHandle,
       label: typeof e.label === 'string' ? e.label : undefined,
-      type: e.type,
+      type: 'labeled',
     })),
   };
 }
@@ -72,7 +77,9 @@ function CanvasInner() {
   const projectEdges = useFlowStore((s) => s.project.graph.edges);
   const setGraph = useFlowStore((s) => s.setGraph);
   const addNode = useFlowStore((s) => s.addNode);
+  const addSplitNode = useFlowStore((s) => s.addSplitNode);
   const setSelectedNodeId = useFlowStore((s) => s.setSelectedNodeId);
+  const setSelectedEdgeId = useFlowStore((s) => s.setSelectedEdgeId);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
 
@@ -100,7 +107,6 @@ function CanvasInner() {
       } else if (changes.getByType('add').length > 0 || changes.getByType('replace').length > 0) {
         setGraph(mapped.nodes, mapped.edges, false);
       }
-      // selection / dimensions — ignore for store sync
     },
     [nodes, edges, setGraph],
   );
@@ -119,24 +125,30 @@ function CanvasInner() {
 
   const onConnect = useCallback(
     (connection: Connection) => {
+      const sourceNode = projectNodes.find((n) => n.id === connection.source);
       let label: string | undefined;
-      if (connection.sourceHandle === 'yes') label = 'Yes';
-      if (connection.sourceHandle === 'no') label = 'No';
+      const handle = connection.sourceHandle;
+      if (handle === 'pathA' || handle === 'yes') {
+        label = sourceNode?.data.branchLabels?.pathA ?? 'Yes';
+      } else if (handle === 'pathB' || handle === 'no') {
+        label = sourceNode?.data.branchLabels?.pathB ?? 'No';
+      }
       const next = addEdge(
         {
           ...connection,
+          sourceHandle: migrateHandle(connection.sourceHandle),
           id: `e-${connection.source}-${connection.target}-${connection.sourceHandle ?? 'out'}`,
-          type: 'smoothstep',
+          type: 'labeled',
           label,
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#027C93' },
-          style: { stroke: '#027C93', strokeWidth: 2 },
+          markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: '#027C93' },
+          style: { stroke: '#595959', strokeWidth: 2.25 },
         },
         edges,
       );
       const mapped = fromRF(nodes, next);
       setGraph(mapped.nodes, mapped.edges, true);
     },
-    [nodes, edges, setGraph],
+    [nodes, edges, setGraph, projectNodes],
   );
 
   const onDrop = useCallback(
@@ -145,9 +157,16 @@ function CanvasInner() {
       const type = e.dataTransfer.getData('application/flow-block') as BlockType;
       if (!type) return;
       const position = screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      addNode(type, position);
+      if (type === 'decision') {
+        addSplitNode('decision', position, 'yes-no');
+      } else if (type === 'wait' && e.altKey) {
+        // Alt+drop wait = wait-until with Event / Timeout split
+        addSplitNode('wait', position, 'event-timeout');
+      } else {
+        addNode(type, position);
+      }
     },
-    [screenToFlowPosition, addNode],
+    [screenToFlowPosition, addNode, addSplitNode],
   );
 
   const onDragOver = useCallback((e: React.DragEvent) => {
@@ -161,7 +180,9 @@ function CanvasInner() {
         <div>
           <h2>Flow – Journey Steps</h2>
           <p className="hint">
-            Branches on engagement, score or data. Actions (send email, hand to sales, …)
+            Drop a <strong>Decision</strong> to auto-create two labeled paths with arrows. Drag
+            from a path chip to connect more steps. Wait blocks can also split (Event occurs /
+            Timeout).
           </p>
         </div>
       </div>
@@ -170,20 +191,26 @@ function CanvasInner() {
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onNodeClick={(_, n) => setSelectedNodeId(n.id)}
-          onPaneClick={() => setSelectedNodeId(null)}
+          onEdgeClick={(_, e) => setSelectedEdgeId(e.id)}
+          onPaneClick={() => {
+            setSelectedNodeId(null);
+            setSelectedEdgeId(null);
+          }}
           fitView
           fitViewOptions={{ padding: 0.2 }}
           minZoom={0.3}
           maxZoom={1.5}
           proOptions={{ hideAttribution: true }}
           defaultEdgeOptions={{
-            type: 'smoothstep',
-            markerEnd: { type: MarkerType.ArrowClosed, color: '#027C93' },
+            type: 'labeled',
+            markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: '#027C93' },
           }}
+          connectionLineStyle={{ stroke: '#027C93', strokeWidth: 2 }}
         >
           <Background color="#05A8C7" gap={20} size={1} />
           <Controls />

@@ -19,6 +19,16 @@ export type BlockType =
 
 export type ChannelId = 'email' | 'sms' | 'push' | 'sales-task' | 'in-app';
 
+/** How a split block labels its two outbound paths (MCN-style). */
+export type BranchStyle = 'yes-no' | 'event-timeout' | 'activated' | 'custom';
+
+export type BranchLabels = {
+  /** Left / continue path — handle id `pathA` */
+  pathA: string;
+  /** Right / alternate path — handle id `pathB` */
+  pathB: string;
+};
+
 export type FlowNodeData = {
   blockType: BlockType;
   label: string;
@@ -26,6 +36,9 @@ export type FlowNodeData = {
   dayMarker?: string;
   timing?: string;
   channel?: string;
+  /** Present on decision (and wait-until) splits */
+  branchStyle?: BranchStyle;
+  branchLabels?: BranchLabels;
 };
 
 export type FlowNode = {
