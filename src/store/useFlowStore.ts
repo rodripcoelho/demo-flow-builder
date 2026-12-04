@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { labelsForStyle } from '../data/branchStyles';
 import { createSampleProject } from '../data/sampleMerchantOnboarding';
+import { findStart, outgoing, tidyLayout } from '../lib/flowAnalysis';
 import type {
   BlockType,
   BranchStyle,
@@ -19,7 +20,25 @@ type HistorySnapshot = {
   edges: FlowEdge[];
 };
 
+export type SimState = {
+  currentId: string;
+  /** Nodes visited, in order (includes current) */
+  trail: string[];
+  /** Edges taken, in order */
+  edgesTaken: string[];
+  /** Path label chosen at each split, keyed by node id */
+  choices: Record<string, string>;
+};
+
+export type Toast = { id: number; text: string };
+
 type FlowStore = {
+  sim: SimState | null;
+  toast: Toast | null;
+  showGlossary: boolean;
+  /** Bumped to ask the canvas to focus a node (health check, sim) */
+  focusRequest: { id: string; n: number } | null;
+
   stage: StageId;
   presenterMode: boolean;
   showTips: boolean;
@@ -46,12 +65,18 @@ type FlowStore = {
   setKpis: (kpis: string[]) => void;
 
   setGraph: (nodes: FlowNode[], edges: FlowEdge[], pushHistory?: boolean) => void;
-  addNode: (blockType: BlockType, position: { x: number; y: number }) => void;
+  /** Add a block; with connectFrom, wire an arrow from that block to it. */
+  addNode: (
+    blockType: BlockType,
+    position: { x: number; y: number },
+    connectFrom?: string,
+  ) => void;
   /** Drop a decision/wait-until split and auto-wire both labeled paths. */
   addSplitNode: (
     blockType: 'decision' | 'wait',
     position: { x: number; y: number },
     style?: BranchStyle,
+    connectFrom?: string,
   ) => void;
   ensureSplitPaths: (nodeId: string) => void;
   updateNodeData: (id: string, patch: Partial<FlowNodeData>) => void;
@@ -60,6 +85,16 @@ type FlowStore = {
   duplicateSelectedNode: () => void;
   undo: () => void;
   redo: () => void;
+
+  startSim: () => void;
+  simAdvance: (edgeId: string) => void;
+  simBack: () => void;
+  stopSim: () => void;
+  addEndAfter: (nodeId: string) => void;
+  tidy: () => void;
+  notify: (text: string) => void;
+  toggleGlossary: () => void;
+  focusNode: (id: string) => void;
 
   loadSample: () => void;
   clearCanvas: () => void;
@@ -92,13 +127,13 @@ let nodeSeq = 1;
 
 function defaultLabel(type: BlockType): { label: string; description: string } {
   const map: Record<BlockType, { label: string; description: string }> = {
-    entry: { label: 'START — Entry', description: 'Describe what starts the journey' },
-    message: { label: 'SEND EMAIL', description: 'What should the message say?' },
-    wait: { label: 'WAIT', description: 'Duration or until event' },
-    decision: { label: 'DECISION', description: 'What are we checking?' },
-    task: { label: 'UPDATE / TASK', description: 'Record update or handoff' },
-    goal: { label: 'GOAL', description: 'What success looks like here' },
-    exit: { label: 'STOP', description: 'End of journey' },
+    entry: { label: 'Journey starts', description: 'What starts the journey?' },
+    message: { label: 'Send email', description: 'What should the message say?' },
+    wait: { label: 'Wait', description: 'How long, or until what?' },
+    decision: { label: 'Decision', description: 'What are we checking?' },
+    task: { label: 'Update or task', description: 'Record update or handoff to a person' },
+    goal: { label: 'Goal reached', description: 'What success looks like here' },
+    exit: { label: 'End journey', description: 'Path ends here' },
   };
   return map[type];
 }
@@ -124,7 +159,7 @@ function makeSplitBundle(
     position,
     data: {
       blockType,
-      label: blockType === 'wait' ? 'WAIT until event' : label,
+      label: blockType === 'wait' ? 'Wait until event' : label,
       description:
         blockType === 'wait'
           ? 'Pause until an event — or take the timeout path'
@@ -138,10 +173,10 @@ function makeSplitBundle(
   const pathA: FlowNode = {
     id: aId,
     type: 'flowBlock',
-    position: { x: position.x - 160, y: position.y + 160 },
+    position: { x: position.x - 155, y: position.y + 230 },
     data: {
       blockType: 'message',
-      label: 'SEND EMAIL',
+      label: 'Send email',
       description: `${labels.pathA} path — what happens next?`,
     },
   };
@@ -149,10 +184,10 @@ function makeSplitBundle(
   const pathB: FlowNode = {
     id: bId,
     type: 'flowBlock',
-    position: { x: position.x + 160, y: position.y + 160 },
+    position: { x: position.x + 155, y: position.y + 230 },
     data: {
       blockType: 'message',
-      label: 'SEND EMAIL',
+      label: 'Send email',
       description: `${labels.pathB} path — what happens next?`,
     },
   };
@@ -208,7 +243,7 @@ function syncRulesFromAnswers(project: FlowProject): FlowProject {
         project.panels.kpis.length > 0
           ? project.panels.kpis
           : project.meta.success
-            ? project.meta.success.split('·').map((s) => s.trim()).filter(Boolean)
+            ? project.meta.success.split(/[·\n;]/).map((s) => s.trim()).filter(Boolean)
             : [],
     },
   };
@@ -218,6 +253,10 @@ export const useFlowStore = create<FlowStore>()(
   persist(
     (set, get) => ({
       stage: 'discover',
+      sim: null,
+      toast: null,
+      showGlossary: false,
+      focusRequest: null,
       presenterMode: false,
       showTips: false,
       showWatchFor: false,
@@ -229,7 +268,7 @@ export const useFlowStore = create<FlowStore>()(
 
       setStage: (stage) => {
         const project = syncRulesFromAnswers(get().project);
-        set({ stage, project });
+        set({ stage, project, sim: null });
       },
       togglePresenterMode: () => set((s) => ({ presenterMode: !s.presenterMode })),
       toggleTips: () => set((s) => ({ showTips: !s.showTips })),
@@ -293,9 +332,9 @@ export const useFlowStore = create<FlowStore>()(
           };
         }),
 
-      addNode: (blockType, position) => {
+      addNode: (blockType, position, connectFrom) => {
         if (blockType === 'decision') {
-          get().addSplitNode('decision', position, 'yes-no');
+          get().addSplitNode('decision', position, 'yes-no', connectFrom);
           return;
         }
         const { label, description } = defaultLabel(blockType);
@@ -307,16 +346,22 @@ export const useFlowStore = create<FlowStore>()(
           data: { blockType, label, description },
         };
         const s = get();
-        get().setGraph([...s.project.graph.nodes, node], s.project.graph.edges, true);
+        const link: FlowEdge[] = connectFrom
+          ? [{ id: nextId('e'), source: connectFrom, target: id, type: 'labeled' }]
+          : [];
+        get().setGraph([...s.project.graph.nodes, node], [...s.project.graph.edges, ...link], true);
         set({ selectedNodeId: id, selectedEdgeId: null });
       },
 
-      addSplitNode: (blockType, position, style) => {
+      addSplitNode: (blockType, position, style, connectFrom) => {
         const bundle = makeSplitBundle(blockType, position, style);
         const s = get();
+        const link: FlowEdge[] = connectFrom
+          ? [{ id: nextId('e'), source: connectFrom, target: bundle.rootId, type: 'labeled' }]
+          : [];
         get().setGraph(
           [...s.project.graph.nodes, ...bundle.nodes],
-          [...s.project.graph.edges, ...bundle.edges],
+          [...s.project.graph.edges, ...link, ...bundle.edges],
           true,
         );
         set({ selectedNodeId: bundle.rootId, selectedEdgeId: null });
@@ -354,10 +399,10 @@ export const useFlowStore = create<FlowStore>()(
             {
               id: aId,
               type: 'flowBlock',
-              position: { x: node.position.x - 160, y: node.position.y + 160 },
+              position: { x: node.position.x - 155, y: node.position.y + 230 },
               data: {
                 blockType: 'message',
-                label: 'SEND EMAIL',
+                label: 'Send email',
                 description: `${labels.pathA} path — what happens next?`,
               },
             },
@@ -381,10 +426,10 @@ export const useFlowStore = create<FlowStore>()(
             {
               id: bId,
               type: 'flowBlock',
-              position: { x: node.position.x + 160, y: node.position.y + 160 },
+              position: { x: node.position.x + 155, y: node.position.y + 230 },
               data: {
                 blockType: 'message',
-                label: 'SEND EMAIL',
+                label: 'Send email',
                 description: `${labels.pathB} path — what happens next?`,
               },
             },
@@ -465,7 +510,16 @@ export const useFlowStore = create<FlowStore>()(
         })),
 
       deleteSelectedNode: () => {
-        const { selectedNodeId, project } = get();
+        const { selectedNodeId, selectedEdgeId, project } = get();
+        if (selectedEdgeId) {
+          get().setGraph(
+            project.graph.nodes,
+            project.graph.edges.filter((e) => e.id !== selectedEdgeId),
+            true,
+          );
+          set({ selectedEdgeId: null });
+          return;
+        }
         if (!selectedNodeId) return;
         const nodes = project.graph.nodes.filter((n) => n.id !== selectedNodeId);
         const edges = project.graph.edges.filter(
@@ -517,9 +571,89 @@ export const useFlowStore = create<FlowStore>()(
         });
       },
 
+      startSim: () => {
+        const { nodes, edges } = get().project.graph;
+        const start = findStart(nodes, edges);
+        if (!start) {
+          get().notify('Add an Entry trigger first, then walk the journey.');
+          return;
+        }
+        set({
+          sim: { currentId: start.id, trail: [start.id], edgesTaken: [], choices: {} },
+          selectedNodeId: null,
+          selectedEdgeId: null,
+        });
+      },
+
+      simAdvance: (edgeId) => {
+        const { sim, project } = get();
+        if (!sim) return;
+        const edge = project.graph.edges.find((e) => e.id === edgeId);
+        if (!edge) return;
+        const fromSplit = outgoing(project.graph.edges, sim.currentId).length > 1;
+        set({
+          sim: {
+            currentId: edge.target,
+            trail: [...sim.trail, edge.target],
+            edgesTaken: [...sim.edgesTaken, edge.id],
+            choices:
+              fromSplit && edge.label
+                ? { ...sim.choices, [sim.currentId]: edge.label }
+                : sim.choices,
+          },
+        });
+      },
+
+      simBack: () => {
+        const { sim } = get();
+        if (!sim || sim.trail.length < 2) return;
+        const trail = sim.trail.slice(0, -1);
+        const currentId = trail[trail.length - 1];
+        const choices = { ...sim.choices };
+        delete choices[currentId];
+        set({ sim: { currentId, trail, edgesTaken: sim.edgesTaken.slice(0, -1), choices } });
+      },
+
+      stopSim: () => set({ sim: null }),
+
+      addEndAfter: (nodeId) => {
+        const { project } = get();
+        const src = project.graph.nodes.find((n) => n.id === nodeId);
+        if (!src) return;
+        const id = nextId('node');
+        const node: FlowNode = {
+          id,
+          type: 'flowBlock',
+          position: { x: src.position.x, y: src.position.y + 200 },
+          data: { blockType: 'exit', label: 'End journey', description: 'Path ends here on purpose' },
+        };
+        const edge: FlowEdge = { id: nextId('e'), source: nodeId, target: id, type: 'labeled' };
+        get().setGraph([...project.graph.nodes, node], [...project.graph.edges, edge], true);
+        get().notify('End added. This path now finishes on purpose.');
+      },
+
+      tidy: () => {
+        const { nodes, edges } = get().project.graph;
+        get().setGraph(tidyLayout(nodes, edges), edges, true);
+        get().notify('Layout tidied. Undo puts it back.');
+      },
+
+      notify: (text) => set({ toast: { id: Date.now(), text } }),
+
+      toggleGlossary: () => set((s) => ({ showGlossary: !s.showGlossary })),
+
+      focusNode: (id) =>
+        set((s) => ({
+          focusRequest: { id, n: (s.focusRequest?.n ?? 0) + 1 },
+          selectedNodeId: s.sim ? s.selectedNodeId : id,
+          selectedEdgeId: null,
+        })),
+
       loadSample: () => {
         const sample = createSampleProject();
+        sample.graph.nodes = tidyLayout(sample.graph.nodes, sample.graph.edges);
         set({
+          sim: null,
           project: sample,
           past: [],
           future: [],
@@ -536,6 +670,7 @@ export const useFlowStore = create<FlowStore>()(
 
       startOver: () =>
         set({
+          sim: null,
           stage: 'discover',
           project: emptyProject(),
           past: [],

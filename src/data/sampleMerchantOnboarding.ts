@@ -11,8 +11,8 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(0) },
     data: {
       blockType: 'entry',
-      label: 'START — Contract Signed',
-      description: 'Welcome email from account owner',
+      label: 'Contract signed',
+      description: 'Welcome email from the account owner',
       dayMarker: 'D0',
       channel: 'Email',
     },
@@ -23,7 +23,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(1) },
     data: {
       blockType: 'wait',
-      label: 'WAIT until terminal shipped',
+      label: 'Wait until terminal ships',
       description: 'Pause until logistics confirms shipment',
       timing: 'Until event',
     },
@@ -34,7 +34,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(2) },
     data: {
       blockType: 'message',
-      label: 'D0 — SEND EMAIL',
+      label: 'Shipping email',
       description: 'Your terminal is on its way (+ video)',
       dayMarker: 'D0',
       channel: 'Email',
@@ -46,8 +46,8 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(3) },
     data: {
       blockType: 'decision',
-      label: 'DECISION',
-      description: 'Activated within 3 days of delivery?',
+      label: 'Activated in 3 days?',
+      description: 'Terminal switched on within 3 days of delivery',
       timing: '3 days',
       branchStyle: 'activated',
       branchLabels: { pathA: 'Activated', pathB: 'Not activated' },
@@ -59,7 +59,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: BRANCH_X, y: Y(3.5) },
     data: {
       blockType: 'task',
-      label: 'REMINDER + TASK',
+      label: 'Setup reminder',
       description: 'Setup guide email + sales task',
       channel: 'Email + Sales task',
     },
@@ -70,7 +70,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(5) },
     data: {
       blockType: 'message',
-      label: 'SEND EMAIL',
+      label: 'First payment guide',
       description: 'Your first payment in 3 steps',
       channel: 'Email',
     },
@@ -81,11 +81,11 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(6) },
     data: {
       blockType: 'decision',
-      label: 'DECISION',
-      description: 'First transaction within 7 days?',
+      label: 'First payment in 7 days?',
+      description: 'At least one card transaction recorded',
       timing: '7 days',
       branchStyle: 'yes-no',
-      branchLabels: { pathA: 'Yes — first txn', pathB: 'No — remind' },
+      branchLabels: { pathA: 'Paid', pathB: 'Not yet' },
     },
   },
   {
@@ -94,7 +94,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: BRANCH_X, y: Y(6.5) },
     data: {
       blockType: 'task',
-      label: 'TROUBLESHOOT',
+      label: 'Troubleshoot first payment',
       description: 'Tips email + call task for sales',
       channel: 'Email + Call task',
     },
@@ -105,8 +105,8 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(8) },
     data: {
       blockType: 'message',
-      label: 'SEND EMAIL',
-      description: 'Congrats + when the money arrives',
+      label: 'Congratulations email',
+      description: 'Congrats, and when the money arrives',
       channel: 'Email',
     },
   },
@@ -116,7 +116,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(9) },
     data: {
       blockType: 'wait',
-      label: 'WAIT 14 DAYS',
+      label: 'Wait 14 days',
       description: 'Pause before usage tips',
       timing: '14 days',
       dayMarker: 'D14',
@@ -128,8 +128,8 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(10) },
     data: {
       blockType: 'message',
-      label: 'SEND EMAIL',
-      description: 'Usage tips personalised by sector',
+      label: 'Usage tips',
+      description: 'Tips personalised by sector',
       channel: 'Email',
       dayMarker: 'D14',
     },
@@ -140,7 +140,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(11) },
     data: {
       blockType: 'wait',
-      label: 'WAIT 14 DAYS',
+      label: 'Wait 14 days',
       description: 'Pause before CSAT',
       timing: '14 days',
       dayMarker: 'D30',
@@ -152,7 +152,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(12) },
     data: {
       blockType: 'message',
-      label: 'D30 — CSAT SURVEY',
+      label: 'Satisfaction survey',
       description: 'How is everything going?',
       channel: 'Email',
       dayMarker: 'D30',
@@ -164,10 +164,10 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(13) },
     data: {
       blockType: 'decision',
-      label: 'DECISION',
-      description: 'CSAT high?',
+      label: 'Happy with us?',
+      description: 'CSAT score of 4 or more',
       branchStyle: 'yes-no',
-      branchLabels: { pathA: 'High CSAT', pathB: 'Low CSAT' },
+      branchLabels: { pathA: 'Happy', pathB: 'Unhappy' },
     },
   },
   {
@@ -176,7 +176,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: BRANCH_X, y: Y(13.5) },
     data: {
       blockType: 'task',
-      label: 'SERVICE CASE',
+      label: 'Open a service case',
       description: 'Create service case for follow-up',
       channel: 'Sales/support task',
     },
@@ -187,7 +187,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(15) },
     data: {
       blockType: 'message',
-      label: 'D60 — VALUE ADDED',
+      label: 'Value-added offer',
       description: 'Value-added services offer',
       channel: 'Email',
       dayMarker: 'D60',
@@ -199,7 +199,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(16) },
     data: {
       blockType: 'goal',
-      label: 'GOAL — Active merchant',
+      label: 'Active merchant',
       description: 'D90 update record: active merchant',
       dayMarker: 'D90',
     },
@@ -210,7 +210,7 @@ export const SAMPLE_NODES: FlowNode[] = [
     position: { x: X, y: Y(17) },
     data: {
       blockType: 'exit',
-      label: 'STOP',
+      label: 'End of onboarding',
       description: 'End of onboarding journey',
     },
   },
@@ -243,7 +243,7 @@ export const SAMPLE_EDGES: FlowEdge[] = [
     source: 'n6',
     target: 'n7',
     sourceHandle: 'pathA',
-    label: 'Yes — first txn',
+    label: 'Paid',
     type: 'labeled',
   },
   {
@@ -251,7 +251,7 @@ export const SAMPLE_EDGES: FlowEdge[] = [
     source: 'n6',
     target: 'n6b',
     sourceHandle: 'pathB',
-    label: 'No — remind',
+    label: 'Not yet',
     type: 'labeled',
   },
   { id: 'e6b', source: 'n6b', target: 'n7', type: 'labeled' },
@@ -265,7 +265,7 @@ export const SAMPLE_EDGES: FlowEdge[] = [
     source: 'n12',
     target: 'n13',
     sourceHandle: 'pathA',
-    label: 'High CSAT',
+    label: 'Happy',
     type: 'labeled',
   },
   {
@@ -273,7 +273,7 @@ export const SAMPLE_EDGES: FlowEdge[] = [
     source: 'n12',
     target: 'n12b',
     sourceHandle: 'pathB',
-    label: 'Low CSAT',
+    label: 'Unhappy',
     type: 'labeled',
   },
   { id: 'e12b', source: 'n12b', target: 'n13', type: 'labeled' },

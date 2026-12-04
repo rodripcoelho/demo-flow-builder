@@ -20,11 +20,11 @@ export function Inspector() {
   const edge = edges.find((e) => e.id === selectedEdgeId);
   if (edge) {
     return (
-      <aside className="inspector card anim-slide chrome-hide" aria-label="Path inspector">
+      <aside className="inspector anim-slide" aria-label="Path inspector">
         <header className="inspector-head">
           <div>
             <h3>Edit path</h3>
-            <p className="hint">Arrow label on this branch (plain language)</p>
+            <p className="hint">The name shown on this arrow</p>
           </div>
           <button
             type="button"
@@ -44,8 +44,11 @@ export function Inspector() {
             placeholder="e.g. Event occurs, Activated, Yes…"
           />
         </div>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={deleteSelectedNode}>
+          <Trash2 size={14} /> Remove this arrow
+        </button>
         <p className="hint">
-          Tip: click a Decision block to rename both path chips at once with a preset.
+          Tip: select the decision block to rename both paths at once.
         </p>
       </aside>
     );
@@ -61,13 +64,11 @@ export function Inspector() {
   const canPromoteWait = node.data.blockType === 'wait' && !node.data.branchLabels;
 
   return (
-    <aside className="inspector card anim-slide chrome-hide" aria-label="Block inspector">
+    <aside className="inspector anim-slide" aria-label="Block inspector">
       <header className="inspector-head">
         <div>
-          <h3>Edit block</h3>
-          <p className="hint">
-            {meta.plainName} · <em>{meta.mcnMapping}</em>
-          </p>
+          <h3>Edit {meta.shortName.toLowerCase()} block</h3>
+          <p className="hint">In Marketing Cloud Next: {meta.mcnMapping}</p>
         </div>
         <button
           type="button"
@@ -78,6 +79,13 @@ export function Inspector() {
           <X size={16} />
         </button>
       </header>
+
+      <div className="inspector-learn" style={{ borderColor: meta.colour }}>
+        <p>{meta.learn.what}</p>
+        <p>
+          <strong>Ask the room:</strong> {meta.learn.ask}
+        </p>
+      </div>
 
       <div className="field">
         <label htmlFor="insp-label">Label</label>
@@ -101,7 +109,7 @@ export function Inspector() {
           id="insp-day"
           value={node.data.dayMarker ?? ''}
           onChange={(e) => updateNodeData(node.id, { dayMarker: e.target.value })}
-          placeholder="D0, D3, D14…"
+          placeholder="D0, D3, D14"
         />
       </div>
       <div className="field">
@@ -129,7 +137,7 @@ export function Inspector() {
             <GitFork size={14} /> Wait-until paths
           </h4>
           <p className="hint">
-            Turn this into an Event occurs / Timeout split (MCN wait-until).
+            Wait for an event instead of a fixed time. People who never trigger it take the timeout path.
           </p>
           <button
             type="button"
@@ -137,14 +145,14 @@ export function Inspector() {
             onClick={() => {
               updateNodeData(node.id, {
                 branchStyle: 'event-timeout',
-                label: node.data.label.includes('WAIT')
-                  ? 'WAIT until event'
+                label: /^wait$/i.test(node.data.label.trim())
+                  ? 'Wait until event'
                   : node.data.label,
               });
               ensureSplitPaths(node.id);
             }}
           >
-            Add Event / Timeout paths →
+            Add event and timeout paths
           </button>
         </section>
       )}
@@ -152,10 +160,10 @@ export function Inspector() {
       {split && (
         <section className="split-inspector">
           <h4>
-            <GitFork size={14} /> Decision paths
+            <GitFork size={14} /> Paths
           </h4>
           <p className="hint">
-            Two outbound arrows — like Marketing Cloud Next. Rename the paths the room will see.
+            Each path gets a named arrow on the canvas. Pick a preset or name them in the room’s words.
           </p>
           <div className="field">
             <label htmlFor="branch-style">Path style</label>
@@ -174,7 +182,7 @@ export function Inspector() {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="path-a">Left path (↓)</label>
+            <label htmlFor="path-a">Left path</label>
             <input
               id="path-a"
               value={node.data.branchLabels?.pathA ?? 'Yes'}
@@ -190,7 +198,7 @@ export function Inspector() {
             />
           </div>
           <div className="field">
-            <label htmlFor="path-b">Right path (↓)</label>
+            <label htmlFor="path-b">Right path</label>
             <input
               id="path-b"
               value={node.data.branchLabels?.pathB ?? 'No'}
@@ -210,7 +218,7 @@ export function Inspector() {
             className="btn btn-secondary"
             onClick={() => ensureSplitPaths(node.id)}
           >
-            Create / refresh both paths →
+            Create missing paths
           </button>
         </section>
       )}

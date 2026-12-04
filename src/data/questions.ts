@@ -7,6 +7,8 @@ export type DiscoveryQuestion = {
   hint?: string;
   pill: RulePillId;
   placeholder?: string;
+  /** Why this matters, in one plain sentence for the client */
+  why: string;
 };
 
 export const RULE_PILLS: { id: RulePillId; label: string }[] = [
@@ -31,6 +33,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'What should this flow/journey achieve?',
     pill: 'entry',
     placeholder: 'e.g. Activate every new merchant within 30 days of signature',
+    why: 'A flow without one clear outcome tends to grow into a tangle of emails. This becomes the Goal block.',
   },
   {
     id: 'q2',
@@ -39,6 +42,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     hint: 'Example: contract signature event',
     pill: 'entry',
     placeholder: 'e.g. Contract status changes to Signed',
+    why: 'The trigger decides who enters and when. If it is unreliable, everything downstream is late or wrong.',
   },
   {
     id: 'q3',
@@ -46,6 +50,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'Where is that trigger recorded, and how do we capture it?',
     pill: 'entry',
     placeholder: 'e.g. Opportunity stage in CRM → Data Cloud event',
+    why: 'The trigger has to exist as data Marketing Cloud can see. If it only lives in someone’s inbox, we need to capture it first.',
   },
   {
     id: 'q4',
@@ -54,6 +59,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     hint: 'Goal met, SQL/segment, opt-out…',
     pill: 'exit',
     placeholder: 'e.g. First transaction recorded, or opt-out',
+    why: 'Clear exits stop people getting messages that no longer make sense, like onboarding tips after they cancelled.',
   },
   {
     id: 'q5',
@@ -61,6 +67,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'Can a contact re-enter, and after how long / under which conditions?',
     pill: 'reentry',
     placeholder: 'e.g. Yes, after 90 days if inactive again',
+    why: 'Without a re-entry rule, a customer can be stuck out forever, or get the same welcome twice.',
   },
   {
     id: 'q6',
@@ -68,6 +75,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'Which decisions or branching rules are needed inside the journey?',
     pill: 'actions',
     placeholder: 'e.g. Activated within 3 days? First transaction within 7 days?',
+    why: 'Each answer here becomes a Decision split on the canvas, and each needs data we can check.',
   },
   {
     id: 'q7',
@@ -75,6 +83,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'Which actions run at each step (email, record update, notification, task, …)?',
     pill: 'actions',
     placeholder: 'e.g. Welcome email, sales task, CSAT survey',
+    why: 'This lists the building blocks. Anything that is not a message is usually a CRM action or a task.',
   },
   {
     id: 'q8',
@@ -82,6 +91,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'Are there waiting periods, timing rules, or business-hour constraints between steps?',
     pill: 'timing',
     placeholder: 'e.g. Wait until terminal shipped; 14-day gaps between tips emails',
+    why: 'Timing is what makes a flow feel helpful instead of noisy. These become Wait blocks.',
   },
   {
     id: 'q9',
@@ -89,6 +99,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'What should happen if a customer becomes ineligible while already in the journey?',
     pill: 'eligibility',
     placeholder: 'e.g. Exit immediately and suppress further messages',
+    why: 'Circumstances change mid-journey. Deciding now avoids awkward messages later.',
   },
   {
     id: 'q10',
@@ -96,6 +107,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'Do any steps require data from or updates to external systems?',
     pill: 'integrations',
     placeholder: 'e.g. Shipping status from logistics API; task in Service Cloud',
+    why: 'Every external system is a dependency to plan for, and often the slowest part of a project.',
   },
   {
     id: 'q11',
@@ -103,6 +115,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'Who will own and maintain the flow after go-live?',
     pill: 'ownership',
     placeholder: 'e.g. Marketing Ops with Sales enablement as backup',
+    why: 'Flows need an owner after go-live, or they quietly go out of date.',
   },
   {
     id: 'q12',
@@ -110,6 +123,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'What is the weekly email limit per contact, and which journey wins when two messages compete?',
     pill: 'frequency',
     placeholder: 'e.g. Max 3 emails/week; onboarding wins over nurture',
+    why: 'Customers often sit in several journeys at once. A frequency rule protects them from overload.',
   },
   {
     id: 'q13',
@@ -117,5 +131,6 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
     text: 'How many emails should the journey send, and how many days apart?',
     pill: 'priority',
     placeholder: 'e.g. ~8 emails over 90 days with 3–14 day gaps',
+    why: 'This sets the rhythm. Too dense feels like spam; too sparse and people forget you.',
   },
 ];

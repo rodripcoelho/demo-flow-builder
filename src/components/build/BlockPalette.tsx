@@ -1,58 +1,74 @@
+import { useState, type CSSProperties } from 'react';
 import { BLOCK_TYPES } from '../../data/blockTypes';
 import type { BlockType } from '../../types';
-import {
-  Play,
-  Mail,
-  Clock,
-  GitFork,
-  Pencil,
-  CheckCircle2,
-  OctagonX,
-} from 'lucide-react';
-
-const ICONS: Record<BlockType, typeof Play> = {
-  entry: Play,
-  message: Mail,
-  wait: Clock,
-  decision: GitFork,
-  task: Pencil,
-  goal: CheckCircle2,
-  exit: OctagonX,
-};
+import { BLOCK_ICONS } from './blockIcons';
 
 type Props = {
   onAdd: (type: BlockType) => void;
 };
 
+/**
+ * Vertical shelf of building blocks. Each block teaches: hover or focus
+ * shows what it does, an example, and a question for the room.
+ */
 export function BlockPalette({ onAdd }: Props) {
+  const [open, setOpen] = useState<BlockType | null>(null);
+
   const onDragStart = (e: React.DragEvent, type: BlockType) => {
     e.dataTransfer.setData('application/flow-block', type);
     e.dataTransfer.effectAllowed = 'move';
+    setOpen(null);
   };
 
   return (
-    <div className="block-palette no-print" role="toolbar" aria-label="Block palette">
-      <span className="palette-label">Drag blocks onto the canvas</span>
-      <div className="palette-items">
+    <nav className="block-shelf no-print" aria-label="Building blocks">
+      <h2 className="shelf-title">Blocks</h2>
+      <p className="shelf-hint">Click to add the next step, or drag</p>
+      <ul>
         {BLOCK_TYPES.map((b) => {
-          const Icon = ICONS[b.type];
+          const Icon = BLOCK_ICONS[b.type];
+          const isOpen = open === b.type;
           return (
-            <button
+            <li
               key={b.type}
-              type="button"
-              className="palette-item"
-              style={{ borderColor: b.colour }}
-              draggable
-              onDragStart={(e) => onDragStart(e, b.type)}
-              onClick={() => onAdd(b.type)}
-              title={`${b.plainName} → ${b.mcnMapping}`}
+              onMouseEnter={() => setOpen(b.type)}
+              onMouseLeave={() => setOpen(null)}
+              style={{ '--c': b.colour } as CSSProperties}
             >
-              <Icon size={16} style={{ color: b.colour }} />
-              <span>{b.plainName}</span>
-            </button>
+              <button
+                type="button"
+                className="shelf-item"
+                draggable
+                onDragStart={(e) => onDragStart(e, b.type)}
+                onClick={() => onAdd(b.type)}
+                onFocus={() => setOpen(b.type)}
+                onBlur={() => setOpen(null)}
+                aria-describedby={isOpen ? `learn-${b.type}` : undefined}
+              >
+                <span className="shelf-icon" aria-hidden>
+                  <Icon size={18} strokeWidth={2.2} />
+                </span>
+                <span className="shelf-name">{b.shortName}</span>
+              </button>
+              {isOpen && (
+                <div className="learn-card" role="tooltip" id={`learn-${b.type}`}>
+                  <p className="learn-title">
+                    {b.plainName}
+                    <span>In Marketing Cloud Next: {b.mcnMapping}</span>
+                  </p>
+                  <p>{b.learn.what}</p>
+                  <p className="learn-example">
+                    <strong>For example</strong> {b.learn.example}
+                  </p>
+                  <p className="learn-ask">
+                    <strong>Ask the room</strong> {b.learn.ask}
+                  </p>
+                </div>
+              )}
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </nav>
   );
 }

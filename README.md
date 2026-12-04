@@ -32,12 +32,13 @@ The deploy workflow builds on every push to `main`. The site is public (link-onl
 
 ## How to run the workshop (1 minute)
 
-1. Open **Discover** — capture journey name, persona, goal, lifecycle stages, trigger, KPIs.
-2. Move to **Define** — walk the rules questions; sticky notes fill the capture board.
-3. Open **Build** — drag blocks onto the canvas, or click **Load merchant onboarding example**.
-4. Finish on **Review** — export PDF (print), JSON, or copy summary for the client.
+1. **Discover**: capture journey name, persona, goal, lifecycle stages, trigger and KPIs. Quick-pick suggestions help the room get started; the navy route card mirrors answers live.
+2. **Define**: walk the 13 rules questions. Each has a *Why we ask* explainer and an example to start from. Switch to **One question at a time** for the projector. Answers land on the capture board as sticky notes.
+3. **Build**: click blocks on the left shelf to add the next step (they connect automatically), or drag them. Hover a block to learn what it does and what to ask the room. The **Check** tab lists flow basics (one way in, a goal, both paths on every decision, no dead ends).
+4. **Walk the journey**: follow one customer through the flow. The room picks a branch at each decision, the canvas follows along, and paths that stop without a Goal or End are flagged as gaps (with a one-click fix).
+5. **Review**: readiness summary, the main path as a timeline, rules, follow-ups and a plain-language to Marketing Cloud Next mapping. Print to PDF, copy a summary or export JSON.
 
-**Facilitator aids** (top right): Presenter mode · Tips · Watch for · Load merchant example.
+**Facilitator aids** (top right): Glossary (plain language to MCN terms), Present (bigger type, quieter chrome), and a menu with Load merchant example, Session tips and Watch for.
 
 Keyboard on the canvas: `Delete` selected block · `Ctrl/Cmd+Z` undo · `Ctrl/Cmd+Shift+Z` or `Ctrl+Y` redo · `Esc` deselect.
 
