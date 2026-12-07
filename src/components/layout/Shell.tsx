@@ -6,6 +6,7 @@ import { LifecycleBar } from './LifecycleBar';
 import { FacilitatorAids } from './FacilitatorAids';
 import { GlossaryDrawer } from './GlossaryDrawer';
 import { Toaster } from './Toaster';
+import logoUrl from '../../assets/asugo-logo.png';
 
 type Props = { children: ReactNode };
 
@@ -53,9 +54,7 @@ export function Shell({ children }: Props) {
     <div className={`app-shell on-${stage}${presenterMode ? ' presenter' : ''}`}>
       <header className="app-header no-print">
         <div className="brand-block">
-          <span className="brand-mark" aria-hidden>
-            asUgo
-          </span>
+          <img className="brand-logo" src={logoUrl} alt="asUgo" width={238} height={217} />
           <div className="brand-text">
             <h1 className="brand-title">Flow Studio</h1>
             <p className="brand-tagline">Design your Marketing Cloud Next flow together</p>

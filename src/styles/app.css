@@ -36,14 +36,16 @@
   min-width: 0;
 }
 
-.brand-mark {
-  background: var(--navy);
-  color: var(--white);
-  font-weight: 800;
-  font-size: var(--fs-sm);
-  padding: 0.4rem 0.55rem;
-  border-radius: var(--r-sm);
-  letter-spacing: 0.01em;
+.brand-logo {
+  display: block;
+  height: 46px;
+  width: auto;
+  flex: none;
+}
+
+.brand-text {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--line);
 }
 
 .brand-title {
@@ -2506,5 +2508,21 @@
 @media (max-width: 1400px) {
   .brand-tagline {
     display: none;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  .print-only {
+    display: block;
+  }
+
+  .print-logo {
+    height: 56px;
+    width: auto;
+    margin-bottom: 1rem;
   }
 }

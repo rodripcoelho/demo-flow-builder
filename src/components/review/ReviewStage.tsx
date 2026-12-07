@@ -7,6 +7,7 @@ import { LIFECYCLE_STAGES } from '../../data/lifecycle';
 import { checkFlow, happyPath, outgoing } from '../../lib/flowAnalysis';
 import { useFlowStore } from '../../store/useFlowStore';
 import { downloadWorkshopFile } from '../../lib/projectFile';
+import logoUrl from '../../assets/asugo-logo.png';
 import { BlockNode } from '../build/BlockNode';
 import { LabeledEdge } from '../build/LabeledEdge';
 import { BLOCK_ICONS } from '../build/blockIcons';
@@ -148,6 +149,7 @@ export function ReviewStage() {
         </button>
       </aside>
 
+      <img className="print-only print-logo" src={logoUrl} alt="asUgo" width={238} height={217} />
       <header className="review-hero">
         <h2>{project.meta.name || 'Untitled journey'}</h2>
         <p>
