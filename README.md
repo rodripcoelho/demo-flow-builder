@@ -18,7 +18,9 @@ npm run build   # production build
 npm run preview # preview the build
 ```
 
-No backend or login. State persists in `localStorage` so a refresh won’t kill a live workshop.
+No backend or login. The workshop autosaves in the browser (`localStorage`) so a refresh won’t kill a live session, but that copy only exists in that browser on that computer, and clearing browser data or using a private window loses it.
+
+**To keep a workshop for follow-up, use Export** (top right). It downloads a `.json` workshop file with everything: answers, rules, panels and the full canvas. **Import** opens that file on any computer and restores the workshop exactly. Import also accepts files from the older *Export JSON* button.
 
 ## Host on GitHub Pages (anyone with the link)
 

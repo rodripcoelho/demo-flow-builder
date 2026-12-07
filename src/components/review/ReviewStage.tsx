@@ -1,11 +1,12 @@
 import { useMemo, type CSSProperties } from 'react';
 import { ReactFlow, Background, ReactFlowProvider, MarkerType } from '@xyflow/react';
-import { CheckCircle2, CircleDashed, Copy, FileJson, Footprints, Printer, RotateCcw } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Copy, Download, Footprints, Printer, RotateCcw } from 'lucide-react';
 import { BLOCK_TYPES, getBlockMeta } from '../../data/blockTypes';
 import { DISCOVERY_QUESTIONS } from '../../data/questions';
 import { LIFECYCLE_STAGES } from '../../data/lifecycle';
 import { checkFlow, happyPath, outgoing } from '../../lib/flowAnalysis';
 import { useFlowStore } from '../../store/useFlowStore';
+import { downloadWorkshopFile } from '../../lib/projectFile';
 import { BlockNode } from '../build/BlockNode';
 import { LabeledEdge } from '../build/LabeledEdge';
 import { BLOCK_ICONS } from '../build/blockIcons';
@@ -23,7 +24,6 @@ const CHANNEL_LABEL: Record<string, string> = {
 
 export function ReviewStage() {
   const project = useFlowStore((s) => s.project);
-  const exportJson = useFlowStore((s) => s.exportJson);
   const startOver = useFlowStore((s) => s.startOver);
   const setStage = useFlowStore((s) => s.setStage);
   const startSim = useFlowStore((s) => s.startSim);
@@ -108,15 +108,9 @@ export function ReviewStage() {
     }
   };
 
-  const downloadJson = () => {
-    const blob = new Blob([exportJson()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${(project.meta.name || 'flow-studio').replace(/[^\w-]+/g, '-').toLowerCase()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    notify('Flow exported as JSON.');
+  const exportFile = () => {
+    const name = downloadWorkshopFile(project, 'review');
+    notify(`Exported ${name}. Keep it with your workshop notes.`);
   };
 
   const onStartOver = () => {
@@ -134,9 +128,6 @@ export function ReviewStage() {
         <button type="button" className="btn btn-secondary" onClick={copySummary}>
           <Copy size={15} /> Copy summary
         </button>
-        <button type="button" className="btn btn-secondary" onClick={downloadJson}>
-          <FileJson size={15} /> Export JSON
-        </button>
         <span className="spacer" />
         <button type="button" className="btn btn-ghost" onClick={() => setStage('build')}>
           Back to the canvas
@@ -145,6 +136,17 @@ export function ReviewStage() {
           <RotateCcw size={15} /> Start over
         </button>
       </div>
+
+      <aside className="keep-callout no-print">
+        <p>
+          <strong>Before you leave, export the workshop.</strong> This page saves automatically, but
+          only in this browser on this computer. The exported file works anywhere: use{' '}
+          <strong>Import</strong> at the top of the page to pick up exactly where you stopped.
+        </p>
+        <button type="button" className="btn btn-primary" onClick={exportFile}>
+          <Download size={15} /> Export workshop file
+        </button>
+      </aside>
 
       <header className="review-hero">
         <h2>{project.meta.name || 'Untitled journey'}</h2>

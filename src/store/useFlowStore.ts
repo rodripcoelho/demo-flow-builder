@@ -96,6 +96,8 @@ type FlowStore = {
   toggleGlossary: () => void;
   focusNode: (id: string) => void;
 
+  /** Replace the whole workshop with one read from a workshop file. */
+  importProject: (project: FlowProject, stage?: StageId | null) => void;
   loadSample: () => void;
   clearCanvas: () => void;
   startOver: () => void;
@@ -648,6 +650,17 @@ export const useFlowStore = create<FlowStore>()(
           selectedNodeId: s.sim ? s.selectedNodeId : id,
           selectedEdgeId: null,
         })),
+
+      importProject: (project, stage) =>
+        set({
+          project,
+          stage: stage ?? 'review',
+          past: [],
+          future: [],
+          sim: null,
+          selectedNodeId: null,
+          selectedEdgeId: null,
+        }),
 
       loadSample: () => {
         const sample = createSampleProject();

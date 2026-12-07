@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Lightbulb, MonitorPlay, MoreHorizontal, Radar, Sparkles } from 'lucide-react';
 import { useFlowStore } from '../../store/useFlowStore';
+import { WorkshopFileButtons } from './WorkshopFileButtons';
 
 const TIPS = [
   'Choose a persona and say their name out loud.',
@@ -41,6 +42,8 @@ export function FacilitatorAids() {
 
   return (
     <div className="facilitator-aids" ref={ref}>
+      <WorkshopFileButtons />
+      <span className="aids-sep" aria-hidden />
       <button type="button" className="btn btn-ghost" onClick={toggleGlossary}>
         <BookOpen size={16} /> Glossary
       </button>

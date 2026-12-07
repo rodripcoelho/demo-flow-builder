@@ -2470,3 +2470,41 @@
 .btn-ghost.is-on:hover:not(:disabled) {
   background: #0d2f5f;
 }
+
+.aids-sep {
+  width: 1px;
+  height: 1.4rem;
+  align-self: center;
+  background: var(--line);
+  margin: 0 0.25rem;
+}
+
+.keep-callout {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--teal-dark);
+  border-radius: var(--r-md);
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.5rem;
+}
+
+.keep-callout p {
+  flex: 1;
+  min-width: 260px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.keep-callout strong {
+  color: var(--navy);
+}
+
+@media (max-width: 1400px) {
+  .brand-tagline {
+    display: none;
+  }
+}
